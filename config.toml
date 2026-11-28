@@ -1,0 +1,71 @@
+# Cấu hình Live Translate EN -> VI. Mọi giá trị dưới đây là mặc định; sửa ở đây hoặc ghi đè trong
+# config.local.toml (không commit). Xem ý nghĩa đầy đủ trong live_translate/config.py.
+
+[audio]
+capture = "auto"                # auto = thu theo từng app (không cần driver, không đổi loa mặc định); không được thì VB-Cable nếu đã cài
+                                # "tap" = ép thu theo app | "CABLE Output" = ép VB-Cable | "loopback:<tên loa>" = loopback của 1 loa khác
+output = "auto"                 # "auto" = loa mặc định hiện tại (tai nghe). Hoặc ghi 1 phần tên, vd "Bose"
+auto_route = true               # tự đổi loa mặc định của Windows sang cáp ảo khi chạy, thoát thì trả lại
+hide_cable_when_off = true      # không dịch thì ẩn cáp ảo, để khi tai nghe ngắt Windows không chọn nhầm nó (máy câm)
+original_volume = 0.2           # tiếng gốc khi đang dịch (0 = chỉ nghe tiếng Việt)
+duck = 0.35                     # hạ thêm tiếng gốc lúc đang đọc bản dịch
+tts_volume = 1.0
+
+[vad]
+end_silence = 0.30              # lặng bao lâu thì chốt câu. Nhỏ = nhanh hơn nhưng dễ vụn câu
+
+[asr]
+backend = "auto"                # auto = nhận giọng trên máy GPU nếu có, không thì CPU laptop | engine | local
+threads = 6                     # số luồng CPU (chỉ khi chạy trên laptop)
+decode_interval = 0.4           # giãn cách giải mã khi chạy CPU. Nhỏ = chốt chữ sớm hơn, tốn CPU hơn
+remote_interval = 0.2           # giãn cách giải mã khi chạy trên máy GPU
+
+[chunk]
+clause_words = 4                # gặp dấu phẩy và đủ số từ này thì đẩy đi dịch
+eager_words = 8                 # đủ số từ này mà chưa gặp dấu: cắt trước từ nối (and, which, how...)
+max_wait = 2.5                  # chữ chờ quá số giây này thì ép đẩy. Nhỏ = trễ thấp hơn, câu dịch vụn hơn
+max_words = 24
+
+[mt]
+backends = ["engine", "google"] # engine = model dịch trên máy GPU; google = Google Dịch (dự phòng)
+
+[tts]
+voice = "Trúc Ly"               # 1 giọng cố định. Muốn giọng theo người nói (nam đọc voice_male, nữ đọc voice_female): ghi "auto"
+voice_female = "Trúc Ly"        # nữ khác: Ngọc Huyền (5.0 âm tiết/s), Đoan Trang, Mai Anh (4.4, chậm hơn)
+voice_male = "Xuân Vĩnh"        # nam khác: Phạm Tuyên (4.8), Thiện Minh (4.8, kể chuyện), Hải Đăng (5.1, giọng cao)
+base_speed = 1.06               # tốc độ đọc khi phát sớm nhất có thể (nhanh nhẹ để bớt dồn). Khớp hình thì luôn 1.0 (tự nhiên)
+max_speed = 1.4                 # tốc độ tối đa (câu Việt dài hơn câu gốc, hoặc đang trễ)
+fit_slack = 0.25                # câu Việt được dài hơn câu gốc bấy nhiêu giây trước khi phải đọc nhanh lên
+max_lag = 6.0                   # trễ quá số giây này thì bỏ câu để đuổi kịp
+
+[sync]
+enabled = true                  # khớp hình: extension giữ hình video trễ lại, tiếng Việt phát đúng lúc người trong video nói câu đó
+delay = 4.0                     # giây giữ trễ. Đo: 4.0 -> 80-92 % mẩu kịp giờ, 3.2 -> 59-78 %. Lớn hơn thì bấm dừng / tua thấy chậm hơn
+delay_local = 5.0               # như trên, khi model chạy trên máy này (chậm hơn ~1 giây nên giữ hình lâu hơn)
+trim_ms = 0                     # chỉnh tay: dương = tiếng ra muộn hơn hình, âm = sớm hơn (vd tai nghe Bluetooth: -150)
+
+[engine]
+mode = "auto"                   # nơi chạy 3 model. local = máy này (chỉ cần CPU). remote = máy GPU riêng của bạn.
+                                # auto = đã khai ssh_host thì dùng máy GPU (không tới được thì về máy này), chưa khai thì máy này
+url = "http://127.0.0.1:8017"   # cổng trên máy này mà đường hầm SSH mở ra (chỉ dùng khi có máy GPU)
+tunnel = "auto"                 # auto | key | password | off
+ssh_host = ""                   # máy GPU của bạn. Nên ghi vào config.local.toml (file đó không bị commit). Cách dựng: server/README.md
+ssh_port = 22
+ssh_user = ""
+remote_port = 8017
+password_env = "GPU_SSH_PASS"   # mật khẩu chỉ đọc từ biến môi trường này, không ghi vào file nào
+
+[local]
+port = 8027                     # cổng nội bộ của máy chủ model chạy trên máy này
+mt_model = "quickmt"            # quickmt-en-vi (tự tải, giấy phép mở). Hoặc đường dẫn thư mục model CTranslate2 khác (vd vinai-translate)
+tts_precision = "int8"          # int8: nhanh, cần CPU có VNNI (Intel đời 11 trở lên, AMD Zen 4 trở lên). Tiếng bị méo thì đổi sang "fp32"
+asr_threads = 0                 # số luồng CPU cho từng model; 0 = tự chọn theo số nhân mạnh của máy
+mt_threads = 0
+tts_threads = 0
+
+[control]
+hotkey_toggle = "ctrl+alt+t"    # bật / tắt dịch (tắt = nghe bình thường, app nhả hẳn âm thanh)
+tray = true                     # biểu tượng ở khay hệ thống
+floating_button = true          # nút nổi trên màn hình khi chạy nền
+start_on = false                # chạy nền: vừa mở đã bật dịch luôn (true) hay chờ bấm nút (false)
+http_port = 8765                # cổng điều khiển cục bộ cho extension Chrome / Edge (0 = tắt). Đổi thì sửa cả extension/

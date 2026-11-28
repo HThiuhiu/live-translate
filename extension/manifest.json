@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "Live Translate EN → VI",
+  "version": "1.1.0",
+  "description": "Nút bật / tắt dịch tiếng Anh sang tiếng Việt, và giữ hình video trễ lại cho khớp tiếng Việt. Điều khiển app Live Translate đang chạy nền trên máy này.",
+  "action": {
+    "default_title": "Live Translate",
+    "default_icon": {
+      "16": "icons/down16.png",
+      "32": "icons/down32.png"
+    }
+  },
+  "icons": {
+    "16": "icons/on16.png",
+    "32": "icons/on32.png",
+    "48": "icons/on48.png",
+    "128": "icons/on128.png"
+  },
+  "background": {
+    "service_worker": "bg.js"
+  },
+  "permissions": [
+    "alarms",
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8765/*"
+  ],
+  "commands": {
+    "toggle-translate": {
+      "suggested_key": {
+        "default": "Alt+Shift+V"
+      },
+      "description": "Bật / tắt dịch sang tiếng Việt"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "sync.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ]
+}

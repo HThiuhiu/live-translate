@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "live-translate"
+version = "0.2.0"
+description = "Tiếng Anh đang phát trên máy tính -> tiếng Việt nói ra, gần thời gian thực, chạy ngay trên máy (không cần GPU, không gọi API AI)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+requires-python = ">=3.11"
+keywords = ["speech-translation", "realtime", "vietnamese", "tts", "asr", "dubbing"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+dependencies = [
+    "numpy",
+    "sounddevice",
+    "soxr",
+    "onnxruntime",
+    "onnx-asr[hub]",
+    "requests",
+    "pycaw",
+    "comtypes",
+    "psutil",
+    "proc-tap; sys_platform == 'win32'",
+    "pystray",
+    "pillow",
+]
+
+[project.optional-dependencies]
+# Chạy 3 model ngay trên máy này (chỉ CPU). Bộ đọc `vieneu` cài riêng bằng --no-deps (xem scripts/install.ps1).
+local = [
+    "ctranslate2>=4.4",
+    "sentencepiece",
+    "sea-g2p>=0.9.1",
+    "kaldi-native-fbank>=1.20",
+    "tokenizers>=0.20",
+    "soundfile",
+    "PyYAML",
+]
+remote = ["paramiko"]        # nối máy GPU riêng bằng mật khẩu SSH (dùng khoá SSH thì không cần)
+loopback = ["soundcard"]     # cách thu phụ: loopback của 1 loa khác
+dev = ["pytest"]
+
+[project.scripts]
+live-translate = "live_translate.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/HThiuhiu/live-translate"
+Issues = "https://github.com/HThiuhiu/live-translate/issues"
+Changelog = "https://github.com/HThiuhiu/live-translate/blob/main/CHANGELOG.md"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools.packages.find]
+include = ["live_translate*"]

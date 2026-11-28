@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+models/
+logs/
+out/
+.pytest_cache/
+config.local.toml
+*.egg-info/
+extension.pem
+extension.crx
+*.pem
+*.crx
