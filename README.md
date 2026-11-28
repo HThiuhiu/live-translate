@@ -108,9 +108,11 @@ Mọi tham số ở `config.toml` (có chú thích). Cấu hình riêng của m�
 | Muốn | Sửa |
 |---|---|
 | Chỉ nghe tiếng Việt | `audio.original_volume = 0` |
-| Đổi giọng đọc | `tts.voice = "Ngọc Huyền"` (mặc định Trúc Ly). `"auto"` = nam đọc `voice_male`, nữ đọc `voice_female` |
+| Đổi giọng đọc | `tts.voice = "Xuân Vĩnh"` (nam; mặc định Trúc Ly, nữ). Nam khác: Phạm Tuyên, Thiện Minh; nữ: Ngọc Huyền, Đoan Trang. `"auto"` = nam đọc `voice_male`, nữ đọc `voice_female` |
 | Trễ thấp hơn, chấp nhận câu vụn hơn | `chunk.max_wait` 2.5 → 1.8, `chunk.eager_words` 8 → 6 |
 | Câu dịch tròn ý hơn, chấp nhận trễ hơn | `chunk.max_wait` → 4, `chunk.clause_words` → 7 |
+| Nghe giảng thấy câu bị ngắt giữa chừng | `chunk.hold_open` 1.2 → 2.0 (chờ người nói lấy hơi lâu hơn) |
+| Tốc độ đọc đổi nghe giật / muốn đuổi kịp nhanh hơn | `tts.speed_step` 0.1 → 0.05 / → 0.2 |
 | Hình bớt trễ / nhiều câu khớp hơn | `sync.delay` 4.0 → 3.2 / → 5.0 |
 | Tiếng đọc bị méo, lắp bắp | `local.tts_precision = "fp32"` (CPU không có VNNI) |
 | Dùng VB-Cable thay vì thu theo app | `audio.capture = "CABLE Output"` (cài bằng `scripts\install-vbcable.ps1`) |

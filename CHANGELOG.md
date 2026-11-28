@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## 0.2.1 (2026-11-28)
+- **Đọc mượt hơn khi nghe giảng / nói tự nhiên.** Tốc độ đọc chỉ đổi từng bước khi đọc liền mạch (hết cảnh 1.06× rồi 1.40× rồi 1.06×),
+  trần 1.3×. Nối các mẩu bị cắt ở chỗ người nói ngừng lấy hơi ("have borne." + "that out."), chờ thêm khi câu còn dở ("... to"),
+  bỏ "and / or" đứng một mình và câu hỏi đuôi "right?" lạc sang đầu câu sau. Đo trên 1 bài giảng: tốc độ đổi giật 22 → 4 lần / 64 mẩu,
+  mẩu dừng giữa cụm 3 → 0; độ trễ giữ như cũ (số đo ở `docs/DESIGN.md` mục 6).
+- Thêm `chunk.hold_open`, `tts.speed_step`; đổi `tts.max_speed` 1.4 → 1.3, `tts.speedup_from` 0.3 → 0.5, `tts.speedup_full` 1.8 → 2.5, `chunk.hold` 0.6 → 0.8.
+
 ## 0.2.0 (2026-11-28)
 Bản đầu tiên chạy được thuần trên máy người dùng.
 

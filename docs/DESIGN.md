@@ -150,7 +150,17 @@ Kết quả trên file mẫu: chữ thiếu / sai 5.6 % → 0.3 % (đoạn A), 3
 
 Theo thứ tự: (1) gặp `. ? !` → đẩy; (2) gặp `, ; :` và đã ≥ 4 từ → đẩy; (2b) đã ≥ 8 từ mà chưa có dấu → cắt ngay **trước** từ nối
 (and, but, which, how...): tiếng Anh và tiếng Việt cùng trật tự chủ-vị-tân nên hai nửa vẫn dịch đúng;
-(3) ≥ 24 từ → ép cắt; (4) người nói ngừng → đẩy hết, mẩu < 3 từ chờ 0.6 s để gộp; (5) chữ chờ quá 2.5 s → tìm chỗ cắt đẹp, quá 3.75 s thì cắt đại.
+(3) ≥ 24 từ → ép cắt; (4) người nói ngừng → đẩy hết, mẩu < 3 từ chờ 0.8 s để gộp; (5) chữ chờ quá 2.5 s → tìm chỗ cắt đẹp, quá 3.75 s thì cắt đại.
+
+**Nói tự nhiên, giảng bài** (thêm 2026-11-28 sau khi người dùng nghe 1 bài giảng và thấy "ngắt quãng, không liền mạch"). Người giảng hay
+ngừng lấy hơi giữa câu, và Parakeet hay đặt dấu chấm ở chỗ ngừng ("have borne." rồi "that out."). Luật thêm:
+- Dấu chấm mà từ ngay sau **viết thường** là chỗ ngừng, không phải hết câu (Parakeet viết hoa sau hết câu thật): không cắt ở đó, và bỏ
+  dấu chấm đó trước khi dịch. Dấu chấm sau "the / a / of / to / by..." cũng vậy.
+- Người nói ngừng khi câu còn dở ("... similar in some regards to"): chờ tới `chunk.hold_open` = 1.2 s để nối với phần sau, không đọc nửa câu.
+- Câu 1-2 từ ở chỗ ngừng chờ `hold` để gộp, trừ câu trả lời ngắn đứng riêng được ("Okay.", "Right?", "Thank you.").
+- Mẩu chỉ gồm "and / or / but / so": chờ gộp với phần sau; không có thì bỏ (đọc riêng chữ "và" vô nghĩa).
+- Câu hỏi đuôi của câu trước bị dồn sang đầu mẩu sau ("right? So, not only...") → bỏ, khỏi đọc "Phải không?" lạc chỗ.
+- Cắt ép không để mẩu dừng ở "the / a / of / through...": lùi lại, các từ đó sang mẩu sau.
 
 **Nhìn trước:** bộ chốt chữ gửi kèm các từ model đang thấy nhưng chưa chốt. Chunker không đẩy các từ đó đi, chỉ dùng để quyết: đã thấy
 từ nối + 2 từ sau nó thì cắt luôn (khỏi chờ chúng được chốt); quá hạn nhưng dấu câu sắp tới trong 1-2 từ nữa thì chờ thêm 1 nhịp
@@ -161,13 +171,30 @@ từ nối + 2 từ sau nó thì cắt luôn (khỏi chờ chúng được chố
 ## 6. Chính sách giữ trễ thấp
 
 1. Không để trễ tích luỹ: hàng đợi phân tích đầy → bỏ block cũ; dịch gom mọi mẩu đang chờ thành 1 lượt.
-2. Tốc độ đọc (WSOLA, không đổi cao độ): nền 1.06×; câu Việt ước lượng dài hơn câu gốc thì nhanh vừa đủ để vừa khít (ước lượng = số âm tiết / tốc độ giọng, app tự đo tốc độ từng giọng khi chạy); đang trễ thì nhanh thêm, tối đa 1.4×. Trễ > 6 s → bỏ mẩu; đang trễ > 0.6 s mà mẩu chỉ là từ đệm ("Okay.", "All right, so") → bỏ. Log `SKIP`.
+2. Tốc độ đọc (WSOLA, không đổi cao độ): nền 1.06×; câu Việt ước lượng dài hơn câu gốc thì nhanh vừa đủ để vừa khít (ước lượng = số âm tiết / tốc độ giọng, app tự đo tốc độ từng giọng khi chạy); dồn ≥ 0.5 s thì nhanh thêm, đạt tối đa 1.3× khi dồn 2.5 s. **Đọc liền mạch thì tốc độ chỉ đổi từng bước 0.1** giữa 2 mẩu (`tts.speed_step`): trước đó 1.06× → 1.40× → 1.06× giữa các mẩu liền nhau nghe giật; có quãng lặng ở giữa thì đổi thẳng. Khớp hình: trễ giờ hẹn quá 0.15 s là bắt đầu đuổi (lệch miệng 0.3 s đã thấy được), không chờ 0.5 s như khi chỉ dồn hàng. Trễ > 6 s → bỏ mẩu; đang trễ > 0.6 s mà mẩu chỉ là từ đệm ("Okay.", "All right, so") → bỏ. Log `SKIP`.
 3. Giọng đọc theo người nói (`tts.voice = "auto"`): đo cao độ (F0 trung vị) trong đúng mẩu câu; dưới 150 Hz đọc giọng nam "Xuân Vĩnh" (5.15 âm tiết/s), trên 175 Hz đọc giọng nữ "Trúc Ly" (5.25), lưng chừng thì giữ giọng đang dùng. Tốn 0.2 % CPU.
 4. Cắt lặng đầu câu của bộ đọc (60-120 ms, lặng đầu = trễ thừa), rút lặng đuôi còn 100 ms.
 5. Phát ngay khi có 60 ms âm thanh (bộ đọc gửi khối đầu 160 ms, sinh nhanh gấp 4 lần phát; phát từ khối đầu vẫn dư đệm 160 ms).
 6. Đường hầm mật khẩu chạy ở tiến trình con: chạy chung tiến trình thì yêu cầu dịch khựng 0.5-4 s khi CPU bận (đã đo).
 7. Một đường lỗi thì nghỉ 6 s rồi thử lại, trong lúc đó dùng đường dự phòng (dịch: Google; nhận giọng: CPU laptop).
 8. Gọi máy GPU gặp lỗi kết nối thì gửi lại đúng 1 lần: máy chủ đóng kết nối giữ sẵn sau 5 s im; đóng đúng lúc ta gửi thì mất 1 mẩu câu (gặp thật).
+
+Số đo đọc mượt (2026-11-28, giọng Xuân Vĩnh). "Giật" = tốc độ đổi ≥ 0.15 giữa 2 mẩu đọc liền nhau.
+
+| | Trước | Sau |
+|---|---|---|
+| **Bài giảng** 150 s thu từ trình duyệt (`bench --mode local`): giật | 22 / 65 | **4 / 64** |
+| như trên: mẩu đọc ≥ 1.2×, tốc độ p90 / cao nhất | 27, 1.40 / 1.40 | 13, 1.26 / 1.30 |
+| như trên: mẩu ≤ 2 từ; mở đầu "right?"; dừng ở "the, of, to, by..." | 6; 4; 3 | 4; **0; 0** |
+| như trên: dứt lời → nghe p50 / p90; từ đầu mẩu → nghe p90 | 2.01 / 3.66; 6.26 s | 2.01 / 3.53; 5.41 s |
+| **Sách nói** đoạn A (`bench --mode local`): giật; dứt lời → nghe p50 / p90 | 11 / 52; 1.43 / 2.32 s | **0 / 51**; 1.35 / 2.50 s |
+| **Dùng thật** trên máy GPU, cùng bài giảng (9 phút bản cũ / 8 phút bản mới; bản mới ở đây dùng mức thử đầu, chờ nối lâu hơn): giật | 75 / 222 | **6 / 174** |
+| như trên: mẩu ≤ 2 từ; mở đầu "right?"; dừng giữa cụm | 35; 14; 15 | 17; 1; 2 |
+| như trên: dứt lời → nghe p50 / p90 | 1.20 / 2.44 s | 1.19 / 2.45 s |
+| Khớp hình, sách nói đoạn A, giữ 5 s: mẩu đúng giờ (lệch < 0.15 s) | 50 / 56 | **47 / 51**, trễ giờ hẹn p95 0.39 s (cũ 0.57 s). Chưa có luật đuổi sớm 0.15 s: 42 / 51 và 44 / 50 |
+
+Mức thử đầu (bắt đầu tăng tốc khi dồn 0.8 s, bước 0.08, chờ nối 0.9 / 1.4 s) cũng mượt như vậy nhưng trên CPU trễ hơn rõ
+(sách nói 1.70 / 3.00 s): chờ nối lâu hơn, và đuổi chậm nên hàng đọc dồn hơn lúc dày chữ. Mức ở giữa (0.5 s, bước 0.1, 0.8 / 1.2 s) giữ được cả hai.
 
 ## 6b. Khớp hình (video trong Chrome / Edge)
 
