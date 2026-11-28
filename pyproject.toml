@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "live-translate"
-version = "0.2.1"
+version = "0.2.2"
 description = "Tiếng Anh đang phát trên máy tính -> tiếng Việt nói ra, gần thời gian thực, chạy ngay trên máy (không cần GPU, không gọi API AI)"
 readme = "README.md"
 license = "MIT"

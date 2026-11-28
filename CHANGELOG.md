@@ -1,6 +1,6 @@
 # Nhật ký thay đổi
 
-## Chưa phát hành
+## 0.2.2 (2026-11-28)
 - Extension 1.1.1: cài hoặc cập nhật xong là khớp hình chạy ngay trên các tab video đang mở, không phải tải lại trang
   (tải lại có thể làm mất chỗ đang xem). Thêm quyền `scripting`; extension vốn đã chạy trên mọi trang nên không thêm cảnh báo mới.
 
