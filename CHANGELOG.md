@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành
+- Extension 1.1.1: cài hoặc cập nhật xong là khớp hình chạy ngay trên các tab video đang mở, không phải tải lại trang
+  (tải lại có thể làm mất chỗ đang xem). Thêm quyền `scripting`; extension vốn đã chạy trên mọi trang nên không thêm cảnh báo mới.
+
 ## 0.2.1 (2026-11-28)
 - **Đọc mượt hơn khi nghe giảng / nói tự nhiên.** Tốc độ đọc chỉ đổi từng bước khi đọc liền mạch (hết cảnh 1.06× rồi 1.40× rồi 1.06×),
   trần 1.3×. Nối các mẩu bị cắt ở chỗ người nói ngừng lấy hơi ("have borne." + "that out."), chờ thêm khi câu còn dở ("... to"),

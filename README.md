@@ -78,6 +78,8 @@ Bấm đúp lối tắt **Live Translate**. Hiện một nút nhỏ `VI` ở gó
 2. Bấm **Load unpacked**, chọn thư mục `extension` trong repo. (Không phải *Pack extension*.)
 3. Ghim **Live Translate EN → VI** lên thanh công cụ.
 
+Đã nạp bản cũ thì bấm **Tải lại** (↻) trên thẻ của extension ở `chrome://extensions`: tab video đang mở nhận bản mới luôn, không cần tải lại trang.
+
 Bấm nút = bật / tắt dịch. Khi đang dịch một video, extension **giữ hình trễ lại** (mặc định 4 giây); app giữ tiếng gốc trễ
 theo và phát từng câu tiếng Việt đúng lúc người trong video nói câu đó.
 

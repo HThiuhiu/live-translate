@@ -117,7 +117,23 @@ chrome.action.onClicked.addListener(() => toggle());
 chrome.commands.onCommand.addListener((c) => {
   if (c === "toggle-translate") toggle();
 });
+// Chrome chỉ gắn content script (sync.js) vào trang mở SAU khi cài / cập nhật extension. Video đang xem dở mà phải
+// tải lại trang thì có thể mất chỗ đang xem, nên gắn luôn vào mọi tab web đang mở (sync.js tự chặn gắn 2 lần).
+async function injectOpenTabs() {
+  let tabs = [];
+  try {
+    tabs = await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] });
+  } catch (e) {
+    return;
+  }
+  for (const t of tabs) {
+    if (t.discarded) continue;
+    chrome.scripting.executeScript({ target: { tabId: t.id, allFrames: true }, files: ["sync.js"] }).catch(() => {});
+  }
+}
+
 chrome.runtime.onInstalled.addListener(schedule);
+chrome.runtime.onInstalled.addListener(() => injectOpenTabs());
 chrome.runtime.onStartup.addListener(schedule);
 chrome.alarms.onAlarm.addListener(() => refresh());
 chrome.tabs.onActivated.addListener(() => refresh());

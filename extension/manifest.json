@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Live Translate EN → VI",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Nút bật / tắt dịch tiếng Anh sang tiếng Việt, và giữ hình video trễ lại cho khớp tiếng Việt. Điều khiển app Live Translate đang chạy nền trên máy này.",
   "action": {
     "default_title": "Live Translate",
@@ -21,10 +21,12 @@
   },
   "permissions": [
     "alarms",
-    "contextMenus"
+    "contextMenus",
+    "scripting"
   ],
   "host_permissions": [
-    "http://127.0.0.1:8765/*"
+    "http://127.0.0.1:8765/*",
+    "<all_urls>"
   ],
   "commands": {
     "toggle-translate": {
