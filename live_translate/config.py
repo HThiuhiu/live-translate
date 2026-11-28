@@ -48,7 +48,8 @@ class ChunkCfg:
     eager_words: int = 8               # đủ số từ này mà chưa gặp dấu: cắt trước từ nối (and, which, how...)
     max_words: int = 24                # dài quá thì ép cắt
     max_wait: float = 2.5              # từ cũ nhất chờ quá số giây này thì ép đẩy
-    hold: float = 0.6                  # mẩu quá ngắn chờ thêm bấy nhiêu giây để gộp
+    hold: float = 0.8                  # mẩu quá ngắn (người nói ngừng giữa câu) chờ thêm bấy nhiêu giây để gộp
+    hold_open: float = 1.2             # người nói ngừng khi câu còn dở ("... similar in some regards to"): chờ gộp
 
 
 @dataclass
@@ -67,10 +68,11 @@ class TtsCfg:
     rate: float = 5.0                  # âm tiết / giây của giọng đọc khi chưa đo được (app tự đo lại lúc chạy)
     prebuffer_ms: int = 60             # gom đủ chừng này rồi mới phát (bộ đọc gửi gói đầu 160 ms, sinh nhanh gấp 4 lần phát)
     base_speed: float = 1.06           # tốc độ đọc khi phát sớm nhất có thể (nhanh nhẹ để bớt dồn). Khớp hình: luôn 1.0
-    max_speed: float = 1.4             # tốc độ tối đa (câu Việt dài hơn câu gốc, hoặc đang trễ)
+    max_speed: float = 1.3             # tốc độ tối đa (câu Việt dài hơn câu gốc, hoặc đang trễ)
     fit_slack: float = 0.25            # câu Việt được dài hơn câu gốc bấy nhiêu giây trước khi phải đọc nhanh lên
-    speedup_from: float = 0.3          # đang trễ (giây) bao nhiêu thì bắt đầu tăng tốc
-    speedup_full: float = 1.8          # trễ (giây) bao nhiêu thì đạt tốc độ tối đa
+    speedup_from: float = 0.5          # đang dồn (giây) bao nhiêu thì bắt đầu tăng tốc. Dồn ít hơn: cứ đọc nối tiếp
+    speedup_full: float = 2.5          # dồn (giây) bao nhiêu thì đạt tốc độ tối đa
+    speed_step: float = 0.1            # đang đọc liền mạch: mẩu sau chỉ nhanh / chậm hơn mẩu trước bấy nhiêu (nghe đều)
     max_lag: float = 6.0               # trễ quá mức này thì bỏ câu
     timeout: float = 4.0
 

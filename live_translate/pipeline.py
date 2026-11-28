@@ -43,6 +43,7 @@ from .types import Unit
 CAPTURE_LATENCY = 0.03     # giây: cáp ảo + 1 block thu
 TTFA_EST = 0.12            # giây: bộ đọc cần chừng này mới có tiếng đầu tiên
 LATE_SKIP = 0.6            # đang trễ hơn mức này (giây) thì bỏ mẩu chỉ gồm từ đệm
+SYNC_SPEEDUP_FROM = 0.15   # khớp hình: trễ giờ hẹn quá mức này (giây, = ngưỡng "đúng giờ") thì bắt đầu đọc nhanh lên
 DISCOURSE = {"okay", "ok", "right", "alright", "all right", "so", "now", "well", "yeah", "yep", "you know",
              "i mean", "okay so", "so okay", "all right so", "right so", "and so", "mhm", "uh huh", "anyway"}
 
@@ -104,6 +105,7 @@ class Pipeline:
         self.injected = 0
         self._mt_busy = False                # đang dịch 1 mẩu (đã lấy khỏi hàng đợi)
         self._tts_busy = False               # đang đọc 1 mẩu (có thể chưa đưa gì vào Mixer)
+        self._prev_speed: float | None = None  # tốc độ của mẩu vừa đọc
 
     # ------------------------------------------------------------------ điều khiển
     def start(self) -> None:
@@ -211,20 +213,28 @@ class Pipeline:
             self._mt_busy = False
 
     # ------------------------------------------------------------------ khâu đọc
-    def _speed_for(self, u: Unit, late: float) -> float:
+    def _speed_for(self, u: Unit, late: float, contiguous: bool = False) -> float:
         """Tốc độ đọc cho 1 mẩu.
 
         1) Vừa khít: ước lượng câu Việt dài bao lâu (số âm tiết / tốc độ giọng đã đo); dài hơn câu gốc thì đọc
            nhanh vừa đủ để vừa khít. Ngắn hơn thì đọc tự nhiên, không nén (nén là thứ làm giọng nghe giả).
-        2) Đang trễ `late` giây (dồn hàng, hoặc không kịp giờ hẹn khi khớp hình): nhanh thêm."""
+        2) Đang trễ `late` giây (dồn hàng, hoặc không kịp giờ hẹn khi khớp hình): nhanh thêm.
+        3) `contiguous`: mẩu này đọc nối ngay sau mẩu trước, không có quãng lặng. Tai nghe rõ tốc độ đổi đột ngột
+           (log 2026-11-28: 1.06 -> 1.40 -> 1.06 giữa các mẩu liền nhau nghe giật), nên chỉ đổi từng bước `speed_step`.
+           Có quãng lặng ở giữa thì đổi bao nhiêu cũng không ai thấy."""
         c = self.cfg.tts
         est = syllables(u.vi) / self.rate.get(u.voice, c.rate)
         slack = 0.1 if self.sync_delay > 0 else c.fit_slack
         span = max(0.8, u.t_last - u.t_first) + slack + (0.3 if u.final else 0.0)
         base = 1.0 if self.sync_delay > 0 else c.base_speed       # khớp hình: không cần vội, đọc đúng tự nhiên
         fit = max(base, est / span)
-        k = float(np.clip((late - c.speedup_from) / max(1e-6, c.speedup_full - c.speedup_from), 0.0, 1.0))
-        return float(np.clip(fit + (c.max_speed - base) * k, base, c.max_speed))
+        # Khớp hình: trễ giờ hẹn 0.3 s là đã lệch miệng thấy được, nên bắt đầu đuổi sớm hơn hẳn so với lúc chỉ dồn hàng.
+        start = min(c.speedup_from, SYNC_SPEEDUP_FROM) if self.sync_delay > 0 else c.speedup_from
+        k = float(np.clip((late - start) / max(1e-6, c.speedup_full - start), 0.0, 1.0))
+        s = fit + (c.max_speed - base) * k
+        if contiguous and self._prev_speed is not None:
+            s = min(max(s, self._prev_speed - c.speed_step), self._prev_speed + c.speed_step)
+        return float(np.clip(s, base, c.max_speed))
 
     def _learn_rate(self, u: Unit, seconds: float) -> None:
         """Đo tốc độ thật của giọng (âm tiết / giây, trước khi nén) để lần sau ước lượng đúng."""
@@ -265,7 +275,8 @@ class Pipeline:
                 self.metrics.add(u)
                 self._tts_busy = False
                 continue
-            u.speed = self._speed_for(u, late)
+            u.speed = self._speed_for(u, late, contiguous=backlog > 0.05)
+            self._prev_speed = u.speed
             stretch = make_stretcher(self.sr, u.speed)
             trim = SilenceTrimmer(self.sr)
             rs = soxr.ResampleStream(tts_sr, self.sr, 1, dtype="float32", quality="HQ") if tts_sr != self.sr else None

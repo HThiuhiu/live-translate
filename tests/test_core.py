@@ -175,6 +175,73 @@ def test_chunker_overdue_cuts_before_joiner():
     assert c.pending[0][0].text == "how"
 
 
+def test_chunker_joins_sentence_split_by_a_pause():
+    """Người nói ngừng giữa câu, model đặt dấu chấm ("have borne." rồi "that out."): gộp lại và bỏ dấu chấm đó."""
+    c, out, now = _chunker(hold=0.9)
+    c.on_words(_words("have borne."), True, 100.0)
+    assert out == []                                      # câu 2 từ ở chỗ ngừng: chờ xem có phần sau không
+    now[0] += 0.6
+    c.on_words(_words("that out.", t0=1.0), True, 100.0)
+    assert [u.text for u in out] == ["have borne that out."]
+    c.on_words(_words("So let me. give you a sense.", t0=3.0), False, 100.0)
+    assert out[-1].text == "So let me give you a sense."   # chữ viết thường sau dấu chấm: vẫn là 1 câu
+
+
+def test_chunker_short_reply_is_read_at_once_and_new_sentence_splits():
+    c, out, now = _chunker()
+    c.on_words(_words("Okay."), True, 100.0)
+    assert [u.text for u in out] == ["Okay."]
+    c.on_words(_words("Thank you. So today we", t0=1.0), False, 100.0)
+    assert out[-1].text == "Thank you."                   # ngay sau là câu mới viết hoa: cắt như cũ
+
+
+def test_chunker_lone_joiner_waits_for_the_rest_or_is_dropped():
+    c, out, now = _chunker(hold=0.9, max_wait=2.0)
+    c.on_words(_words("or,"), True, 100.0)
+    now[0] += 1.0
+    c.tick()
+    assert out == [] and len(c.pending) == 1              # hết hold mà chỉ có "or,": chưa đọc
+    c.on_words(_words("we could just stop here.", t0=1.5), True, 100.0)
+    assert [u.text for u in out] == ["or, we could just stop here."]
+    c.on_words(_words("and", t0=5.0), True, 100.0)
+    now[0] = 100.0 + 5.0 + 10.0
+    c.tick()
+    assert len(out) == 1 and c.pending == []               # "and" đứng một mình mãi: bỏ, không đọc "và"
+
+
+def test_chunker_waits_when_speaker_pauses_mid_phrase():
+    """Ngừng lấy hơi khi câu còn dở ("... in some regards to"): chờ nối với phần sau, không đọc nửa câu."""
+    c, out, now = _chunker(hold=0.9, hold_open=1.4)
+    c.on_words(_words("but it is very similar in some regards to"), True, 100.0)
+    now[0] += 1.0
+    c.tick()
+    assert out == []
+    c.on_words(_words("what people use for space propulsion.", t0=4.0), True, 100.0)
+    assert [u.text for u in out] == ["but it is very similar in some regards to what people use for space propulsion."]
+    c.on_words(_words("this drone is powered by", t0=9.0), True, 100.0)
+    now[0] += 1.5
+    c.tick()
+    assert out[-1].text == "this drone is powered by"   # không ai nói tiếp: hết hạn chờ thì vẫn đọc
+
+
+def test_chunker_drops_tag_question_left_from_previous_sentence():
+    c, out, _ = _chunker()
+    c.on_words(_words("right? So, not only do you need efficiency, but"), False, 100.0)
+    assert out[0].text == "So, not only do you need efficiency,"
+
+
+def test_chunker_forced_cut_does_not_end_on_the_or_of():
+    c, out, now = _chunker(max_wait=2.0)                  # hạn ép = 3.0 s
+    c.on_words(_words("energy tends to flow through a"), False, 100.0)
+    now[0] = 100.0 + 3.2
+    c.tick()
+    assert out == []                                      # dở cụm ("... a"): chờ thêm chút
+    now[0] = 100.0 + 3.7
+    c.tick()
+    assert [u.text for u in out] == ["energy tends to flow"]
+    assert [w.text for w, _ in c.pending] == ["through", "a"]
+
+
 # ------------------------------------------------------------------ streaming transcriber
 class FakeRec:
     """Giả lập model: mỗi từ là 1 đoạn 0.4 s có biên độ riêng (0.05 + k/200) -> đọc lại được từ thứ k.
@@ -379,9 +446,15 @@ def test_speed_is_natural_unless_translation_is_longer_than_source():
     assert p._speed_for(short, 0.0) == p.cfg.tts.base_speed            # ngắn hơn câu gốc: tốc độ nền
     assert p._speed_for(long, 0.0) == p.cfg.tts.max_speed              # dài gấp đôi câu gốc: nhanh hết mức
     assert p.cfg.tts.base_speed < p._speed_for(short, 1.0) < p.cfg.tts.max_speed     # đang trễ 1 giây: nhanh thêm
+    assert p._speed_for(short, 0.3) == p.cfg.tts.base_speed            # chỉ dồn 0.3 s: cứ đọc nối tiếp, chưa vội
     p.sync_delay = 4.0
     assert p._speed_for(short, 0.0) == 1.0                             # khớp hình: đọc đúng tự nhiên, không nén
+    assert p._speed_for(short, 0.3) > 1.0                              # khớp hình trễ giờ hẹn 0.3 s: đuổi ngay
     p.sync_delay = 0.0
+    p._prev_speed = p.cfg.tts.base_speed                   # mẩu trước đọc tốc độ thường, mẩu này nối liền ngay sau
+    s = p._speed_for(long, 0.0, contiguous=True)
+    assert abs(s - (p.cfg.tts.base_speed + p.cfg.tts.speed_step)) < 1e-9     # chỉ nhanh lên từng bước, không giật
+    assert p._speed_for(long, 0.0, contiguous=False) == p.cfg.tts.max_speed  # có quãng lặng ở giữa: đổi thẳng
     p._learn_rate(long, 10 / 4.0)                          # giọng này thật ra đọc 4 âm tiết / giây
     assert p.rate[""] == 4.0
 
@@ -405,7 +478,7 @@ def test_sync_mode_plays_each_unit_at_its_slot():
     assert abs(on_time.t_play - (998.5 + 3.0)) < 0.02               # đúng giờ hẹn
     assert abs(p.mixer.tts.n / 48000 - (1.5 + 0.8 + 0.8)) < 0.4     # 1.5 s lặng chờ + 2 mẩu
     assert late.slot == 998.0 and abs(late.t_play - (on_time.t_play + 0.8)) < 0.2   # không kịp giờ: phát ngay sau mẩu trước
-    assert late.speed > 1.2                                         # và đọc nhanh lên để đuổi
+    assert late.speed >= 1.0 + p.cfg.tts.speed_step - 1e-9          # và đọc nhanh lên để đuổi (từng bước, không giật)
     assert tts.calls[0][1] == "Mai Anh"
 
 
@@ -560,7 +633,8 @@ def test_remote_recognizer_sends_only_new_audio():
 
 
 def test_closing_punctuation_reaches_chunker_when_speaker_stops():
-    """Chốt "seasons" (bỏ dấu chấm chưa chắc). Người nói ngừng thật -> chunker nhận "seasons." và đẩy mẩu đi ngay."""
+    """Chốt "seasons" (bỏ dấu chấm chưa chắc). Người nói ngừng thật -> chunker nhận "seasons." và đẩy mẩu đi
+    (mẩu chỉ 2 từ: chờ `hold` giây xem người nói có nói tiếp không đã)."""
     from live_translate.asr.streamer import Utterance
     st = StreamingTranscriber(FakeRec(), EnergyVad(-60), VadCfg(), AsrCfg(), lambda *a: None)
     u = Utterance(0.0)
@@ -568,10 +642,12 @@ def test_closing_punctuation_reaches_chunker_when_speaker_stops():
     st._apply(u, hyp, 2.6, False)
     new = st._apply(u, hyp, 2.8, False)
     assert new[-1].text == "seasons" and u.closing == "seasons."
-    c, out, _ = _chunker()
+    c, out, now = _chunker()
     c.on_words(_words("and seasons"), False, 100.0)
     assert out == []
     c.on_words([], True, 100.0, [], u.closing)              # đóng câu, không còn từ mới: chỉ có dấu của từ cuối
+    now[0] += c.cfg.hold + 0.1
+    c.tick()
     assert [x.text for x in out] == ["and seasons."]
 
 

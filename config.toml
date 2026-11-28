@@ -24,6 +24,7 @@ remote_interval = 0.2           # giãn cách giải mã khi chạy trên máy G
 clause_words = 4                # gặp dấu phẩy và đủ số từ này thì đẩy đi dịch
 eager_words = 8                 # đủ số từ này mà chưa gặp dấu: cắt trước từ nối (and, which, how...)
 max_wait = 2.5                  # chữ chờ quá số giây này thì ép đẩy. Nhỏ = trễ thấp hơn, câu dịch vụn hơn
+hold_open = 1.2                 # người nói ngừng lấy hơi giữa câu ("... in some regards to"): chờ bấy nhiêu giây để nối
 max_words = 24
 
 [mt]
@@ -34,7 +35,10 @@ voice = "Trúc Ly"               # 1 giọng cố định. Muốn giọng theo n
 voice_female = "Trúc Ly"        # nữ khác: Ngọc Huyền (5.0 âm tiết/s), Đoan Trang, Mai Anh (4.4, chậm hơn)
 voice_male = "Xuân Vĩnh"        # nam khác: Phạm Tuyên (4.8), Thiện Minh (4.8, kể chuyện), Hải Đăng (5.1, giọng cao)
 base_speed = 1.06               # tốc độ đọc khi phát sớm nhất có thể (nhanh nhẹ để bớt dồn). Khớp hình thì luôn 1.0 (tự nhiên)
-max_speed = 1.4                 # tốc độ tối đa (câu Việt dài hơn câu gốc, hoặc đang trễ)
+max_speed = 1.3                 # tốc độ tối đa (câu Việt dài hơn câu gốc, hoặc đang dồn)
+speedup_from = 0.5              # dồn (giây) bao nhiêu thì bắt đầu đọc nhanh lên; ít hơn thì cứ đọc nối tiếp
+speedup_full = 2.5              # dồn bao nhiêu thì đọc nhanh hết mức
+speed_step = 0.1                # đang đọc liền mạch: tốc độ mẩu sau chỉ khác mẩu trước bấy nhiêu (nghe đều, không giật)
 fit_slack = 0.25                # câu Việt được dài hơn câu gốc bấy nhiêu giây trước khi phải đọc nhanh lên
 max_lag = 6.0                   # trễ quá số giây này thì bỏ câu để đuổi kịp
 
